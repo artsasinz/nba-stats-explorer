@@ -1,6 +1,7 @@
 import time
 import duckdb
 import pandas as pd
+from view import create_views
 from nba_api.stats.static import teams as nba_teams
 from nba_api.stats.endpoints import (playergamelogs,
                                      leaguedashplayershotlocations,
@@ -76,30 +77,41 @@ def transform(df, szn):
     return df
 
 
+def check_season_format(szn):
+    start, end = szn.split("-")
+    if not (len(start) == 4 and len(end) == 2 and (int(start[-2:]) + 1) % 100 == int(end)):
+        raise ValueError(f"Wrong Format: '{szn}' cannot be true.")
+
+
 def select_season(szn=None):
     """ 'All' for all SEASONS.
         If no parameter entered, run only newest season """
         
     if szn == "All":
-        season = SEASONS
+        return SEASONS
     elif szn is None:
-        season = [SEASONS[-1]]
+        return [SEASONS[-1]]
     elif isinstance(szn, str):
-        season = [szn]
-        
-    return season
+        seasons = [szn]
+    else:
+        seasons =list(szn)
+    
+    for season in seasons:
+        check_season_format(season)
+    
+    return seasons
 
 
-def load(df, szn, db_path="nba_analytics.duckdb"):
-    con = duckdb.connect(db_path)
+# def load(df, szn, db_path="nba_analytics.duckdb"):
+#     con = duckdb.connect(db_path)
     
-    con.execute("CREATE TABLE IF NOT EXISTS player_games AS SELECT * FROM df LIMIT 0")
+#     con.execute("CREATE TABLE IF NOT EXISTS player_games AS SELECT * FROM df LIMIT 0")
     
-    # re-running a szn it replace when we change the season year
-    con.execute("DELETE FROM player_games WHERE SEASON = ?", [szn])     # deleting existing data
-    con.execute("INSERT INTO player_games BY NAME SELECT * FROM df")    # inserting updated one
+#     # re-running a szn it replace when we change the season year
+#     con.execute("DELETE FROM player_games WHERE SEASON = ?", [szn])     # deleting existing data
+#     con.execute("INSERT INTO player_games BY NAME SELECT * FROM df")    # inserting updated one
     
-    con.close()
+#     con.close()
 
 
 def run_pipeline(seasons):
@@ -107,9 +119,8 @@ def run_pipeline(seasons):
         try:
             df = extract_logs(szn)
             df = transform(df,szn)
-            load(df, szn)
+            load_table(df, szn, "player_games")
             print(f"Loaded {len(df)} rows from: {szn} season. [Data]")
-            time.sleep(2)
         except Exception as error:
             print(f"{szn} data load failed: {error}")
         time.sleep(2)
@@ -204,6 +215,8 @@ if __name__ == "__main__":
     season = select_season()
     run_pipeline(seasons= season)
     run_shot_zone_pipeline(seasons= season)
+    
+    create_views()
     
     with duckdb.connect("nba_analytics.duckdb") as con:
         con.execute("VACUUM")
