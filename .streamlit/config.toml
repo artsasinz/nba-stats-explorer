@@ -6,6 +6,8 @@ primaryColor = "#C9082A"              # toggles + sliders
 backgroundColor = "#443D3B"         
 secondaryBackgroundColor = "#28221C"  # cards + expanders + inputs
 textColor = "#FAFAFA"
+greenColor = "#27D547"                # positive metric deltas
+redColor = "#FF4B4B"                  # negative metric deltas
 
 # Widgets
 showWidgetBorder = true
