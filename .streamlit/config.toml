@@ -1,0 +1,34 @@
+[theme]
+
+# General
+base = "dark"
+primaryColor = "#C9082A"              # toggles + sliders
+backgroundColor = "#443D3B"         
+secondaryBackgroundColor = "#28221C"  # cards + expanders + inputs
+textColor = "#FAFAFA"
+
+# Widgets
+showWidgetBorder = true
+borderColor = "#C9B4A6"
+
+# Typography & metrics
+font = "'Space Grotesk':https://fonts.googleapis.com/css2?family=Space+Grotesk&display=swap"
+baseFontWeight = 400
+
+headingFont = "'Outfit':https://fonts.googleapis.com/css2?family=Outfit:ital,wght@0,400;0,700;1,400;1,700&display=swap"
+headingFontWeight = 700
+
+baseFontSize = 15
+metricValueFontSize = "2rem"
+metricValueFontWeight = 700
+
+# Corners + vertical padding
+baseRadius = "0.7rem"
+buttonRadius = "0.5rem"
+paddingTop = "3rem"
+paddingBottom = "10rem"
+
+[theme.sidebar]
+backgroundColor = "#28221C"
+secondaryBackgroundColor = "#39332d"
+borderColor = "#838c9b8a"

@@ -1,0 +1,167 @@
+/* =====================================================================
+   NBA Stats Explorer - Global & Responsive Styles
+   ===================================================================== */
+
+/* 1. Fullscreen PC container: keep wide layout centered & readable */
+[data-testid="stMainBlockContainer"] {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding-left: clamp(0.85rem, 3vw, 2.5rem) !important;
+    padding-right: clamp(0.85rem, 3vw, 2.5rem) !important;
+}
+
+/* 2. Metrics & KPI cards (includes caption/logo when wrapped in key="kpi_card_*") */
+[data-testid="stMetric"],
+[class*="st-key-kpi_card_"] {
+    background: rgba(128, 128, 128, 0.05);
+    border: 1px solid rgba(128, 128, 128, 0.16);
+    border-radius: 10px;
+    padding: 0.65rem 0.85rem;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+[data-testid="stMetric"]:hover,
+[class*="st-key-kpi_card_"]:hover {
+    border-color: rgba(128, 128, 128, 0.34);
+    background: rgba(128, 128, 128, 0.08);
+}
+
+[class*="st-key-kpi_card_"] {
+    gap: 0.2rem !important;
+}
+
+[class*="st-key-kpi_card_"] [data-testid="stMetric"],
+[class*="st-key-kpi_card_"] [data-testid="stMetric"]:hover,
+[class*="st-key-top1_card_"] [data-testid="stMetric"],
+[class*="st-key-top1_card_"] [data-testid="stMetric"]:hover,
+[class*="st-key-no_card_"] [data-testid="stMetric"],
+[class*="st-key-no_card_"] [data-testid="stMetric"]:hover {
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    padding: 0;
+}
+
+/* #1 Leader highlight card (matches primaryColor #f85f40 with subtle gradient & glow) */
+[class*="st-key-top1_card_"] {
+    background: linear-gradient(145deg, rgba(248, 95, 64, 0.10), rgba(128, 128, 128, 0.03));
+    border: 1px solid rgba(247, 236, 25, 0.6);
+    border-radius: 12px;
+    padding: 0.75rem 0.85rem;
+    gap: 0.35rem !important;
+    box-shadow: 0 4px 16px rgba(248, 95, 64, 0.08);
+    transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+
+[class*="st-key-top1_card_"]:hover {
+    border-color: rgba(77, 244, 39, 0.603);
+    background: linear-gradient(145deg, rgba(248, 95, 64, 0.15), rgba(128, 128, 128, 0.05));
+    box-shadow: 0 6px 20px rgba(246, 94, 39, 0.14);
+}
+
+/* Broadcast scoreboard frame for Head-to-Head Matchup Predictor */
+[class*="st-key-scoreboard_"] {
+    background: linear-gradient(135deg, rgba(128, 128, 128, 0.08), rgba(128, 128, 128, 0.03));
+    border: 1px solid rgba(128, 128, 128, 0.24);
+    border-radius: 14px;
+    padding: 1rem 1.25rem 0.65rem 1.25rem;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
+}
+
+/* Player Twins & Trade Target cards */
+[class*="st-key-player_card_"] {
+    background: rgba(128, 128, 128, 0.05);
+    border: 1px solid rgba(128, 128, 128, 0.16);
+    border-radius: 12px;
+    padding: 0.75rem;
+    gap: 0.35rem !important;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+[class*="st-key-player_card_"]:hover {
+    border-color: rgba(128, 128, 128, 0.34);
+    background: rgba(128, 128, 128, 0.08);
+}
+
+[class*="st-key-player_card_"] [data-testid="stCaptionContainer"],
+[class*="st-key-kpi_card_"] [data-testid="stCaptionContainer"] {
+    margin-bottom: 0;
+}
+
+[data-testid="stMetricValue"] {
+    font-size: clamp(1.25rem, 2vw, 2.1rem) !important;
+    text-overflow: clip !important;
+    font-variant-numeric: tabular-nums;
+}
+
+/* 3. Prevent fixed-width player/team images from overflowing narrow columns */
+[data-testid="stImage"] img {
+    max-width: 100% !important;
+    height: auto !important;
+}
+
+/* 4. Subtle polish for dividers, expanders & data tables */
+hr {
+    margin-top: 1.4rem !important;
+    margin-bottom: 1.4rem !important;
+    opacity: 0.35;
+}
+
+[data-testid="stExpander"] {
+    border-radius: 10px !important;
+}
+
+[data-testid="stDataFrame"] {
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+/* 5. Tablet & half-screen windows (<= 1024px) */
+@media (max-width: 1024px) {
+    [data-testid="stMainBlockContainer"] {
+        padding-top: 3.5rem !important;
+        padding-left: 1rem !important;
+        padding-right: 1rem !important;
+    }
+
+    h1 { font-size: 1.9rem !important; }
+    h2 { font-size: 1.55rem !important; }
+    h3 { font-size: 1.25rem !important; }
+
+    [data-testid="stMetric"],
+    [class*="st-key-kpi_card_"] {
+        padding: 0.5rem 0.65rem;
+    }
+
+    [data-testid="stMetricValue"] {
+        font-size: clamp(1.1rem, 2.2vw, 1.75rem) !important;
+    }
+}
+
+/* 6. Phones & narrow viewports (<= 640px) */
+@media (max-width: 640px) {
+    [data-testid="stMainBlockContainer"] {
+        padding-top: 4rem !important;
+        padding-left: 0.75rem !important;
+        padding-right: 0.75rem !important;
+        padding-bottom: 2.5rem !important;
+    }
+
+    h1 { font-size: 1.65rem !important; }
+    h2 { font-size: 1.35rem !important; }
+    h3 { font-size: 1.15rem !important; }
+
+    [data-testid="stMetric"],
+    [class*="st-key-kpi_card_"] {
+        padding: 0.5rem 0.65rem;
+    }
+
+    [data-testid="stMetricValue"] {
+        font-size: 1.5rem !important;
+    }
+
+    /* Keep stacked column gaps clean on mobile */
+    [data-testid="stHorizontalBlock"] {
+        gap: 0.65rem !important;
+    }
+}
