@@ -8,6 +8,7 @@ secondaryBackgroundColor = "#28221C"  # cards + expanders + inputs
 textColor = "#FAFAFA"
 greenColor = "#27D547"                # positive metric deltas
 redColor = "#FF4B4B"                  # negative metric deltas
+blueColor = "#75AAE3"
 
 # Widgets
 showWidgetBorder = true
