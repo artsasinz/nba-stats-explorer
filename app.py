@@ -10,6 +10,8 @@ How this file is organized:
     6. MAIN         the sidebar, and deciding which page to show
 """
 
+import html
+import math
 import os
 import duckdb
 import numpy as np
@@ -44,11 +46,13 @@ st.set_page_config(page_title="NBA Stats Explorer",
                    initial_sidebar_state="expanded",
                    )
 
-# Make the page be flexible to vary sizes.
-st.markdown(
-    "<style>[data-testid='stMetricValue'] { font-size: clamp(1.3rem, 2vw, 2.2rem) !important; text-overflow: clip !important; }</style>",
-    unsafe_allow_html=True,
-)
+# Load global & responsive CSS
+def load_css(filename="styles.css"):
+    css_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), filename)
+    if os.path.exists(css_path):
+        with open(css_path, encoding="utf-8") as f:
+            st.html(f"<style>{f.read()}</style>")
+load_css()
 
 # Team abbreviation -> full name
 TEAM_NAMES = {
@@ -122,50 +126,91 @@ TEAM_RADAR = [
 
 # Choices for 'player_stats_explorer'.
 PLAYER_STAT_CHOICES = {
-    "Points per game":      ("PPG",     True),
-    "Rebounds per game":    ("REB_PG",  True),
-    "Assists per game":     ("AST_PG",  True),
-    "Steals per game":      ("STL_PG",  True),
-    "Blocks per game":      ("BLK_PG",  True),
-    "FG%":                  ("FG_PCT",  True),
-    "FGA per game":         ("FGA_PG",   True),
-    "FGM per game":         ("FGM_PG",   True),
-    "3P%":                  ("FG3_PCT", True),
-    "3PA per game":         ("FG3A_PG",  True),
-    "3PM per game":         ("FG3M_PG",  True),
-    "Turnovers per Game":   ("TOV_PG",  False), # fewer turnovers is better
-    "True shooting %":      ("TS_PCT",  True),
-    "eFG%":                 ("EFG_PCT", True),
-    "STOCKS per game":      ("STOCKS_PG",  True),
-    "Defensive Rating":     ("DEF_RAT", False), # fewer Def. Rat. is better
-    "PTS+REB+AST per game": ("PRA_PG",  True),
+    "Points per game":      ("PPG",       True),
+    "Rebounds per game":    ("REB_PG",    True),
+    "Assists per game":     ("AST_PG",    True),
+    "Steals per game":      ("STL_PG",    True),
+    "Blocks per game":      ("BLK_PG",    True),
+    "FG%":                  ("FG_PCT",    True),
+    "FGA per game":         ("FGA_PG",    True),
+    "FGM per game":         ("FGM_PG",    True),
+    "3P%":                  ("FG3_PCT",   True),
+    "3PA per game":         ("FG3A_PG",   True),
+    "3PM per game":         ("FG3M_PG",   True),
+    "FT%":                  ("FT_PCT",    True),
+    "FTM per game":         ("FTM_PG",    True),
+    "FTA per game":         ("FTA_PG",    True),
+    "Turnovers per Game":   ("TOV_PG",    False), # fewer turnovers is better
+    "True shooting %":      ("TS_PCT",    True),
+    "eFG%":                 ("EFG_PCT",   True),
+    "STOCKS per game":      ("STOCKS_PG", True),
+    "Defensive Rating":     ("DEF_RAT",   False), # fewer Def. Rat. is better
+    "PTS+REB+AST per game": ("PRA_PG",    True),
+    "Minutes per game":     ("MPG",       True),
+    "Double-Doubles":       ("DD",        True),
+    "Triple-Doubles":       ("TD",        True),
+    "Total Points":         ("PTS",       True),
+    "Total Rebounds":       ("REB",       True),
+    "Total Assists":        ("AST",       True),
+    "Total Steals":         ("STL",       True),
+    "Total Blocks":         ("BLK",       True),
+    "Total STOCKS":         ("STOCKS",    True),
+    "Total FGM":            ("FGM",       True),
+    "Total FGA":            ("FGA",       True),
+    "Total 3PM":            ("FG3M",      True),
+    "Total 3PA":            ("FG3A",      True),
+    "Total FTM":            ("FTM",       True),
+    "Total FTA":            ("FTA",       True),
+    "Total Turnovers":      ("TOV",       False),
+    "Total PTS+REB+AST":    ("PRA",       True),
+    "Games Played":         ("Games",     True),
 }
 
 
 # Choices for 'team_stats_explorer'.
 TEAM_STAT_CHOICES = {
-    "Points per game":      ("PPG",     True),
-    "Points allowed":       ("OPP_PPG", False),  # lower is better
-    "Win%":                 ("WIN_PCT", True),
-    "Rebounds per game":    ("REB_PG",  True),
-    "Assists per game":     ("AST_PG",  True),
-    "Steals per game":      ("STL_PG",  True),
-    "Blocks per game":      ("BLK_PG",  True),
-    "FG%":                  ("FG_PCT",  True),
-    "FGA per game":         ("FGA_PG",   True),
-    "FGM per game":         ("FGM_PG",   True),
-    "3P%":                  ("FG3_PCT", True),
-    "3PA per game":         ("FG3A_PG",  True),
-    "3PM per game":         ("FG3M_PG",  True),
-    "Turnovers per Game":   ("TOV_PG",  False),  # fewer turnovers is better
-    "True shooting %":      ("TS_PCT",  True),
-    "eFG%":                 ("EFG_PCT", True),
-    "STOCKS per game":      ("STOCKS_PG",  True),
+    "Points per game":     ("PPG",       True),
+    "Points allowed":      ("OPP_PPG",   False),  # lower is better
+    "Net Margin per game": ("NET_PPG",   True),
+    "Win%":                ("WIN_PCT",   True),
+    "Rebounds per game":   ("REB_PG",    True),
+    "Assists per game":    ("AST_PG",    True),
+    "Steals per game":     ("STL_PG",    True),
+    "Blocks per game":     ("BLK_PG",    True),
+    "FG%":                 ("FG_PCT",    True),
+    "FGA per game":        ("FGA_PG",    True),
+    "FGM per game":        ("FGM_PG",    True),
+    "3P%":                 ("FG3_PCT",   True),
+    "3PA per game":        ("FG3A_PG",   True),
+    "3PM per game":        ("FG3M_PG",   True),
+    "FT%":                 ("FT_PCT",    True),
+    "FTM per game":        ("FTM_PG",    True),
+    "FTA per game":        ("FTA_PG",    True),
+    "Turnovers per Game":  ("TOV_PG",    False),  # fewer turnovers is better
+    "True shooting %":     ("TS_PCT",    True),
+    "eFG%":                ("EFG_PCT",   True),
+    "STOCKS per game":     ("STOCKS_PG", True),
+    "Wins":                ("WINS",      True),
+    "Losses":              ("LOSSES",    False),
+    "Total Points":        ("PTS",       True),
+    "Total Rebounds":      ("REB",       True),
+    "Total Assists":       ("AST",       True),
+    "Total Steals":        ("STL",       True),
+    "Total Blocks":        ("BLK",       True),
+    "Total STOCKS":        ("STOCKS",    True),
+    "Total FGM":           ("FGM",       True),
+    "Total FGA":           ("FGA",       True),
+    "Total 3PM":           ("FG3M",      True),
+    "Total 3PA":           ("FG3A",      True),
+    "Total FTM":           ("FTM",       True),
+    "Total FTA":           ("FTA",       True),
+    "Total Turnovers":     ("TOV",       False),
+    "Games Played":        ("Games",     True),
 }
 
 # Shot Types
 SHOT_TYPES = ["Rim", "Paint (non-rim)", "Mid-range", "Corner 3", "Above-the-break 3"]
-SHOT_COLORS = [GREEN, GOLD, "#B388FF", "#75AAE3", "#4A7FC1"]
+SHOT_COLORS = ["#E14245D1", "#EED47D", "#42874B", "#B388FF", "#4B7CD8"]
 
 
 # =====================================================================
@@ -380,7 +425,7 @@ def get_team_defenders(team):
 
 
 def get_league_profile():
-    return query(
+    profile = query(
         """
         SELECT t.*, o.OPP_PPG
         FROM team_season AS t
@@ -391,6 +436,10 @@ def get_league_profile():
         """,
         [selected_szn],
     )
+    if not profile.empty:
+        profile["NET_PPG"] = profile["PPG"] - profile["OPP_PPG"]
+        profile["STOCKS"] = profile["STL"] + profile["BLK"]
+    return profile
 
 
 def get_league_summary(season):
@@ -407,7 +456,7 @@ def get_league_summary(season):
     )
 
 
-def get_player_profile(season):
+def get_player_profile(season, min_games=8):
     profile = query(
         """
         SELECT p.*, d.DEF_RAT
@@ -415,15 +464,45 @@ def get_player_profile(season):
         LEFT JOIN player_def_rating AS d
             ON p.SEASON = d.SEASON
             AND p.PLAYER_ID = d.PLAYER_ID
-        WHERE p.SEASON = ? AND p.Games >= 8
+        WHERE p.SEASON = ? AND p.Games >= ?
         """,
-        [season],
+        [season, min_games],
     )
-    
+    if not profile.empty:
+        profile["PRA"] = profile["PTS"] + profile["REB"] + profile["AST"]
+        profile["STOCKS"] = profile["STL"] + profile["BLK"]
+        doubles = get_player_double_stats_counts(season)
+        profile = profile.merge(doubles, on="PLAYER_ID", how="left")
+        profile[["DD", "TD"]] = profile[["DD", "TD"]].fillna(0).astype(int)
+
     profile.loc[profile["FGA"] < 30, "FG_PCT"] = None
     profile.loc[profile["FG3A"] < 30, "FG3_PCT"] = None
     profile.loc[profile["FTA"] < 15, "FT_PCT"] = None
     return profile
+
+
+def get_player_double_stats_counts(season):
+    """Count Double-Doubles (DD) and Triple-Doubles (TD) per player in one season."""
+    return query(
+        """
+        WITH game_counts AS (
+            SELECT PLAYER_ID,
+                   (CASE WHEN PTS >= 10 THEN 1 ELSE 0 END
+                  + CASE WHEN REB >= 10 THEN 1 ELSE 0 END
+                  + CASE WHEN AST >= 10 THEN 1 ELSE 0 END
+                  + CASE WHEN STL >= 10 THEN 1 ELSE 0 END
+                  + CASE WHEN BLK >= 10 THEN 1 ELSE 0 END) AS tens
+            FROM player_games
+            WHERE SEASON = ?
+        )
+        SELECT PLAYER_ID,
+               SUM(CASE WHEN tens >= 2 THEN 1 ELSE 0 END) AS DD,
+               SUM(CASE WHEN tens >= 3 THEN 1 ELSE 0 END) AS TD
+        FROM game_counts
+        GROUP BY PLAYER_ID
+        """,
+        [season],
+    )
 
 
 def get_league_shot_types():
@@ -461,7 +540,7 @@ def get_team_shot_types(team):
 
 def get_player_shot_types(player):
     return query("""
-                 SELECT SHOT_TYPE, SUM(FGA) AS FGA
+                 SELECT SHOT_TYPE, SUM(FGM) AS FGM, SUM(FGA) AS FGA
                  FROM player_shot_zones
                  WHERE SEASON = ? AND PLAYER_ID = ?
                  GROUP BY SHOT_TYPE
@@ -550,26 +629,30 @@ def profile_value(profile, team, column):
     return profile.loc[profile["Team"] == team, column].iloc[0]
 
 
+def _card_key(prefix, text):
+    slug = "".join(ch if ch.isalnum() else "_" for ch in str(text))
+    return f"kpi_card_{prefix}_{slug}"
+
+
 def team_metric_rank(box, label, value, rank_column, profile, team, higher_is_better=True):
     """A Streamlit metric card with 'Rank X of 30' written under it."""
-    
-    box.metric(label, value)
     rank = team_rank(profile, rank_column, team, higher_is_better)
-    box.caption(f"Rank {rank} of {len(profile)}")
+    with box.container(key=_card_key(f"team_{rank_column}", label)):
+        st.metric(label, value)
+        st.caption(f"Rank {rank} of {len(profile)}")
     
     
 def player_metric_rank(box, label, value, rank_column, profile, player, higher_is_better=True):
     """A Streamlit metric card with 'Rank X of N' written under it."""
-    
-    box.metric(label, value)
     rank, total = player_rank(profile, rank_column, player, higher_is_better)
-    
-    if rank is not None:
-        box.caption(f"Rank {rank} of {total}")
-    elif player not in profile["Player"].values:
-        box.caption(f"Rank unavailable (>=8 game required)")
-    else:
-        box.caption(f"Not enough attempts")
+    with box.container(key=_card_key(f"player_{rank_column}", label)):
+        st.metric(label, value)
+        if rank is not None:
+            st.caption(f"Rank {rank} of {total}")
+        elif player not in profile["Player"].values:
+            st.caption(f"Rank unavailable (>=8 game required)")
+        else:
+            st.caption(f"Not enough attempts")
 
 
 def shot_shares(table):
@@ -619,19 +702,31 @@ def get_movers(previous_season):
     return now
 
 
-def add_quadrant_background(fig, df, x_col, y_col, invert_x=False, invert_y=False, show=True):
+def add_quadrant_background(
+    fig, df, x_col, y_col, invert_x=False, invert_y=False, show=True,
+    pad=0.08, x_mid=None, y_mid=None, x_bounds=None, y_bounds=None,
+):
     """Colors the four corners by position: right = higher X, top = higher Y.
     The colors are drawn in data coordinates, so they stay correct when an axis is flipped."""
     
     if not show or df.empty:
         return
 
-    x_med = df[x_col].median()
-    y_med = df[y_col].median()
-    x_lo, x_hi = df[x_col].min(), df[x_col].max()
-    y_lo, y_hi = df[y_col].min(), df[y_col].max()
-    x_pad, y_pad = (x_hi - x_lo) * 0.05, (y_hi - y_lo) * 0.05
-    x_lo, x_hi, y_lo, y_hi = x_lo - x_pad, x_hi + x_pad, y_lo - y_pad, y_hi + y_pad
+    x_med = df[x_col].median() if x_mid is None else x_mid
+    y_med = df[y_col].median() if y_mid is None else y_mid
+    if x_bounds is not None:
+        x_lo, x_hi = x_bounds
+    else:
+        x_min, x_max = df[x_col].min(), df[x_col].max()
+        x_pad = (x_max - x_min) * pad if x_max != x_min else 1.0
+        x_lo, x_hi = x_min - x_pad, x_max + x_pad
+
+    if y_bounds is not None:
+        y_lo, y_hi = y_bounds
+    else:
+        y_min, y_max = df[y_col].min(), df[y_col].max()
+        y_pad = (y_max - y_min) * pad if y_max != y_min else 1.0
+        y_lo, y_hi = y_min - y_pad, y_max + y_pad
 
     x_right  = (x_lo, x_med) if invert_x else (x_med, x_hi)
     x_left   = (x_med, x_hi) if invert_x else (x_lo, x_med)
@@ -708,6 +803,7 @@ def stack_chart(df, x_col, stack_cols, names=None, colors=None,
     return fig
 
 
+
 def ts_chart(df, name, height=450):
     fig = go.Figure()
 
@@ -726,6 +822,7 @@ def ts_chart(df, name, height=450):
                       hovermode="x unified",
                       legend=dict(orientation="h", y=1.1, bgcolor="rgba(0,0,0,0)"))
     return fig
+
 
 
 def quadrant_chart(df, x_col, y_col, 
@@ -835,19 +932,25 @@ def quadrant_chart(df, x_col, y_col,
         )
 
     # ---- 5. Draw the images, and set the axis limits ----------------
-    x_span = (df[x_col].max() - df[x_col].min()) or 1.0
-    y_span = (df[y_col].max() - df[y_col].min()) or 1.0
+    x_min, x_max = df[x_col].min(), df[x_col].max()
+    y_min, y_max = df[y_col].min(), df[y_col].max()
+    axis_pad = 0.10 if write_names else 0.08
+    x_pad = (x_max - x_min) * axis_pad if x_max != x_min else 1.0
+    y_pad = (y_max - y_min) * axis_pad if y_max != y_min else 1.0
+    x_limits = [x_min - x_pad, x_max + x_pad]
+    y_limits = [y_min - y_pad, y_max + y_pad]
+    if invert_x:
+        x_limits.reverse()                  # reversed axis = lower is better
+    if invert_y:
+        y_limits.reverse()
+    fig.update_xaxes(range=x_limits)
+    fig.update_yaxes(range=y_limits)
+
+    view_x_span = abs(x_limits[1] - x_limits[0])
+    view_y_span = abs(y_limits[1] - y_limits[0])
+    view_scale = 1.0 + 2 * axis_pad
 
     if show_images:
-        # Leave 8% room around the data, so images at the edge are not cut off
-        x_limits = [df[x_col].min() - x_span * 0.08, df[x_col].max() + x_span * 0.08]
-        y_limits = [df[y_col].min() - y_span * 0.08, df[y_col].max() + y_span * 0.08]
-        if invert_x:
-            x_limits.reverse()              # reversed axis = lower is better
-        if invert_y:
-            y_limits.reverse()
-        fig.update_xaxes(range=x_limits)
-        fig.update_yaxes(range=y_limits)
 
         size = 0.11 if has_highlight else 0.075     # bigger image for a single highlighted item
         image_rows = picked if has_highlight else df
@@ -868,7 +971,8 @@ def quadrant_chart(df, x_col, y_col,
             fig.add_layout_image(dict(
                 source=url, xref="x", yref="y",
                 x=row[x_col], y=row[y_col],
-                sizex=x_span * size, sizey=y_span * size,
+                sizex=(view_x_span / view_scale) * size,
+                sizey=(view_y_span / view_scale) * size,
                 xanchor="center", yanchor="middle",
                 opacity=1.0, layer="above",
             ))
@@ -877,11 +981,6 @@ def quadrant_chart(df, x_col, y_col,
             fig.add_scatter(x=no_image_x, y=no_image_y, mode="markers",
                             marker=dict(size=10, color="#9AA0A6"),
                             showlegend=False, hoverinfo="skip")
-    else:
-        if invert_x:
-            fig.update_xaxes(autorange="reversed")
-        if invert_y:
-            fig.update_yaxes(autorange="reversed")
 
     # ---- 6. Dividing lines and corner texts -------------------------
     fig.add_vline(x=x_line, line_dash="dash", line_color=RED, opacity=0.35)
@@ -923,9 +1022,16 @@ def quadrant_chart(df, x_col, y_col,
                       yaxis_title=y_title,
                       legend=dict(orientation="h", y=1.1, bgcolor="rgba(0,0,0,0)"))
     
-    add_quadrant_background(fig, df, x_col, y_col, invert_x=invert_x, invert_y=invert_y)
+    add_quadrant_background(
+        fig, df, x_col, y_col,
+        invert_x=invert_x, invert_y=invert_y,
+        pad=axis_pad, x_mid=x_line, y_mid=y_line,
+        x_bounds=(min(x_limits), max(x_limits)),
+        y_bounds=(min(y_limits), max(y_limits)),
+    )
     
     return fig
+
 
 
 def get_trendline_summary(df, x_col, y_col, label_col, invert_y=False, top_n=3):
@@ -989,6 +1095,7 @@ def radar_chart(df, metrics, label_col, team, height=450):
     return fig
 
 
+
 def player_bar_chart(df, x_cols, colors=None, total_col=None, total_label="",
                      height=350):
     """
@@ -1019,8 +1126,10 @@ def player_bar_chart(df, x_cols, colors=None, total_col=None, total_label="",
     return fig
 
 
+
 def shot_type_chart(rows, use_logos, row_height=60):
     """100% horizontal stacked bar. rows = {row label: {shot type: percent}}."""
+    
     labels = list(rows.keys())
     n = len(labels)
     def row_logo(label): 
@@ -1045,17 +1154,22 @@ def shot_type_chart(rows, use_logos, row_height=60):
                     hovertemplate="%{y}<br>" + shot_type + ": %{x:.1f}%<extra></extra>"
                     )
         
+    total_height = 90 + row_height * len(labels)
+    top_margin, bottom_margin = 45, 30
+    plot_height = max(1, total_height - top_margin - bottom_margin)
+    legend_y = 1.0 + 6 / plot_height
+
     fig.update_layout(barmode="stack", 
-                      height=90 + row_height * len(labels),
+                      height=total_height,
                       bargap=0.15,
                       xaxis=dict(range=[0, 100], ticksuffix="%"),
                       yaxis=dict(type="category", range=[n - 0.5, -0.5],
                                  showticklabels= not any(has_logos)),
                       legend=dict(orientation="h",
                                   xanchor="left", x=0,
-                                  yanchor="bottom", y=1.08,
+                                  yanchor="bottom", y=legend_y,
                                   bgcolor="rgba(0,0,0,0)"),
-                      margin=dict(t=65, b=30, l=60, r=10),
+                      margin=dict(t=top_margin, b=bottom_margin, l=60, r=10),
                       )   
     
     for i, label in enumerate(labels):
@@ -1070,6 +1184,207 @@ def shot_type_chart(rows, use_logos, row_height=60):
             ))
             
     return fig
+
+
+def render_player_shot_dots(table):
+    """Render a 5-zone vertical dot counting chart"""
+    zone_stats = {z: (0, 0) for z in SHOT_TYPES}
+    for _, row in table.iterrows():
+        shot_type = row["SHOT_TYPE"]
+        if shot_type in zone_stats:
+            zone_stats[shot_type] = (
+                int(round(row["FGM"] or 0)),
+                int(round(row["FGA"] or 0)),
+            )
+
+    max_fgm = max((fgm for fgm, _ in zone_stats.values()), default=0)
+    # dots_per_col = 10
+    if max_fgm <= 60:
+        dots_per_col = 10
+    elif max_fgm <= 150:
+        dots_per_col = 15
+    else:
+        dots_per_col = 20
+
+    max_cols = max(1, max(math.ceil(fgm / dots_per_col) for fgm, _ in zone_stats.values()))
+    if max_cols <= 5:
+        dot_px, gap_px = 11, 3
+    elif max_cols <= 8:
+        dot_px, gap_px = 9, 3
+    elif max_cols <= 12:
+        dot_px, gap_px = 7, 2
+    elif max_cols <= 18:
+        dot_px, gap_px = 6, 2
+    else:
+        dot_px, gap_px = 5, 2
+
+    bottom_pad = 3
+    plot_h = dots_per_col * dot_px + (dots_per_col - 1) * gap_px + bottom_pad + 8
+    zone_min_w = max(115, max_cols * (dot_px + gap_px) + 22)
+
+    ticks = list(range(0, dots_per_col + 1, 5))
+    tick_positions = []
+    for t in ticks:
+        if t == 0:
+            y_px = float(bottom_pad)
+        else:
+            y_px = bottom_pad + t * dot_px + (t - 1) * gap_px + gap_px / 2.0
+        tick_positions.append((t, y_px))
+
+    axis_labels_html = "".join(
+        f'<span class="zdc-tick-label" style="bottom:{y_px:.1f}px;">{t}</span>'
+        for t, y_px in tick_positions
+    )
+    guide_lines_html = "".join(
+        f'<div class="zdc-guide" style="bottom:{y_px:.1f}px;"></div>'
+        for t, y_px in tick_positions if t > 0
+    )
+
+    zone_cols_html = []
+    footer_cols_html = ['<div class="zdc-axis-footer"></div>']
+
+    for idx, (shot_type, color) in enumerate(zip(SHOT_TYPES, SHOT_COLORS)):
+        fgm, fga = zone_stats[shot_type]
+        fg_pct = f"{(fgm / fga * 100):.1f}%" if fga > 0 else "—"
+        tooltip = html.escape(f"{shot_type}: {fgm} FGM / {fga} FGA ({fg_pct})")
+
+        lines_html = []
+        remaining = fgm
+        while remaining > 0:
+            cnt = min(dots_per_col, remaining)
+            dots_html = f'<span class="zdc-dot" style="background:{color};"></span>' * cnt
+            lines_html.append(f'<div class="zdc-line">{dots_html}</div>')
+            remaining -= cnt
+
+        stack_inner = "".join(lines_html)
+        divider_cls = "" if idx == len(SHOT_TYPES) - 1 else " zdc-sep"
+
+        zone_cols_html.append(
+            f'<div class="zdc-zone-plot{divider_cls}" title="{tooltip}">'
+            f'{guide_lines_html}'
+            f'<div class="zdc-lines">{stack_inner}</div>'
+            f'</div>'
+        )
+        attempt_txt = f"{fgm}/{fga} · {fg_pct}" if fga > 0 else "0 attempts"
+        footer_cols_html.append(
+            f'<div class="zdc-zone-footer{divider_cls}">'
+            f'<div class="zdc-zone-name"><span class="zdc-swatch" style="background:{color};"></span>{html.escape(shot_type)}</div>'
+            f'<div class="zdc-zone-count">{fgm}</div>'
+            f'<div class="zdc-zone-sub">{attempt_txt}</div>'
+            f'</div>'
+        )
+
+    chart_html = f"""
+    <style>
+    .zdc-wrap {{
+        overflow-x: auto;
+        padding: 12px 14px 10px 8px;
+        border: 1px solid rgba(128, 128, 128, 0.22);
+        border-radius: 10px;
+        background: rgba(128, 128, 128, 0.04);
+    }}
+    .zdc-grid {{
+        display: grid;
+        grid-template-columns: 30px repeat(5, minmax({zone_min_w}px, 1fr));
+        align-items: end;
+    }}
+    .zdc-axis-plot {{
+        position: relative;
+        height: {plot_h}px;
+        box-sizing: border-box;
+        border-bottom: 1px solid rgba(128, 128, 128, 0.38);
+        border-right: 1px solid rgba(128, 128, 128, 0.28);
+    }}
+    .zdc-tick-label {{
+        position: absolute;
+        right: 6px;
+        transform: translateY(50%);
+        font-size: 0.70rem;
+        opacity: 0.60;
+        font-variant-numeric: tabular-nums;
+        line-height: 1;
+    }}
+    .zdc-zone-plot {{
+        position: relative;
+        height: {plot_h}px;
+        display: flex;
+        justify-content: center;
+        align-items: flex-end;
+        padding: 0 8px {bottom_pad}px 8px;
+        box-sizing: border-box;
+        border-bottom: 1px solid rgba(128, 128, 128, 0.38);
+    }}
+    .zdc-sep {{
+        border-right: 1px solid rgba(128, 128, 128, 0.22);
+    }}
+    .zdc-guide {{
+        position: absolute;
+        left: 0;
+        right: 0;
+        border-top: 1px dashed rgba(128, 128, 128, 0.20);
+        pointer-events: none;
+    }}
+    .zdc-lines {{
+        display: flex;
+        flex-direction: row;
+        align-items: flex-end;
+        gap: {gap_px}px;
+        position: relative;
+        z-index: 2;
+    }}
+    .zdc-line {{
+        display: flex;
+        flex-direction: column-reverse;
+        gap: {gap_px}px;
+    }}
+    .zdc-dot {{
+        width: {dot_px}px;
+        height: {dot_px}px;
+        border-radius: 50%;
+        display: block;
+    }}
+    .zdc-zone-footer {{
+        text-align: center;
+        padding: 8px 6px 2px 6px;
+    }}
+    .zdc-zone-name {{
+        font-size: 0.78rem;
+        opacity: 0.85;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        white-space: nowrap;
+    }}
+    .zdc-swatch {{
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        display: inline-block;
+        flex-shrink: 0;
+    }}
+    .zdc-zone-count {{
+        font-size: 1.25rem;
+        font-weight: 700;
+        line-height: 1.2;
+        margin-top: 2px;
+        font-variant-numeric: tabular-nums;
+    }}
+    .zdc-zone-sub {{
+        font-size: 0.72rem;
+        opacity: 0.60;
+        font-variant-numeric: tabular-nums;
+    }}
+    </style>
+    <div class="zdc-wrap">
+        <div class="zdc-grid">
+            <div class="zdc-axis-plot">{axis_labels_html}</div>
+            {"".join(zone_cols_html)}
+            {"".join(footer_cols_html)}
+        </div>
+    </div>
+    """
+    st.html(chart_html)
 
 
 def archetype_map_chart(df, pc1_title, pc2_title, highlight_team="All teams", show_names=False, height=550):
@@ -1133,6 +1448,7 @@ def archetype_map_chart(df, pc1_title, pc2_title, highlight_team="All teams", sh
         margin=dict(l=10, r=10, t=30, b=30),
     )
     return fig
+
 
 
 def kalshi_wins_chart(team_df, target_total_games, is_completed, is_up, height=380):
@@ -1209,6 +1525,7 @@ def kalshi_wins_chart(team_df, target_total_games, is_completed, is_up, height=3
     return fig
 
 
+
 def matchup_probability_bar(team, opponent, prob_team, height=95):
     """Horizontal 100% split bar showing predicted win probability for Team vs Opponent."""
     pct_a = prob_team * 100.0
@@ -1242,6 +1559,7 @@ def matchup_probability_bar(team, opponent, prob_team, height=95):
     return fig
 
 
+
 def show_chart(fig, shrink=True):
     """Draw a plotly chart at the full width of its column."""
     
@@ -1273,6 +1591,19 @@ def show_chart(fig, shrink=True):
 # =================================
 # ---------- League page ----------
 # =================================
+
+def apply_leader_qualifiers(df):
+    """Apply official NBA shooting minimums scaled by games played this season."""
+    if df.empty:
+        return df
+    df = df.copy()
+    team_games = df["Games"].max()
+    scale = team_games / 82.0
+    df.loc[df["FGM"] < 300 * scale, ["FG_PCT", "EFG_PCT", "TS_PCT"]] = None
+    df.loc[df["FG3M"] < team_games, "FG3_PCT"] = None
+    df.loc[df["FTM"] < 125 * scale, "FT_PCT"] = None
+    return df
+
 
 def show_league_header():
     summary = get_league_summary(selected_szn).iloc[0]
@@ -1314,7 +1645,7 @@ def show_league_header():
     for box, (label, column, highest, fmt) in zip(st.columns(len(l_leaders)), l_leaders):
         valid_teams = l_profile.dropna(subset=[column])
         if valid_teams.empty:
-            with box:
+            with box.container(key=_card_key("league_team", column)):
                 st.metric(label, "N/A")
             continue
         
@@ -1322,7 +1653,7 @@ def show_league_header():
         best = valid_teams.sort_values([column, "WINS"], ascending=[not highest, False]).iloc[0]
         leader_abbr = best["Team"]
         
-        with box:
+        with box.container(key=_card_key("league_team", column)):
             text_col, logo_col = st.columns([2, 1.5], gap="small", vertical_alignment="center")
             text_col.metric(label, leader_abbr)
             logo_col.image(team_logo_url(leader_abbr), width=60)
@@ -1332,36 +1663,237 @@ def show_league_header():
     st.divider()
     st.subheader(f"{selected_szn} Season Player Leaders", help="at least 8 games played")
     
-    p_profile = get_player_profile(selected_szn)
-    team_games = p_profile["Games"].max()
-    p_profile.loc[p_profile["FG3M_PG"] * p_profile["Games"] < team_games, "FG3_PCT"] = None     # official NBA rule
-    p_leaders = [
-        ("Scoring Leader",  "PPG",       True, "{:.1f} PPG"),
-        ("Rebounds Leader", "REB_PG",    True, "{:.1f} RPG"),
-        ("Assists Leader",  "AST_PG",    True, "{:.1f} APG"),
-        ("Best 3P%",        "FG3_PCT",   True, "{:.1f}%"),
-        ("Stocks Leader",   "STOCKS_PG", True, "{:.1f} STL+BLK"),
+    p_profile = apply_leader_qualifiers(get_player_profile(selected_szn))
+    row1 = [
+        ("Scoring Leader",  "PPG",     True, "{:.1f} PPG"),
+        ("Rebounds Leader", "REB_PG",  True, "{:.1f} RPG"),
+        ("Assists Leader",  "AST_PG",  True, "{:.1f} APG"),
+        ("Best FG%",        "FG_PCT",  True, "{:.1f}%"),
+        ("Best 3P%",        "FG3_PCT", True, "{:.1f}%"),
     ]
-    for box, (label, column, highest, fmt) in zip(st.columns(len(p_leaders)), p_leaders):
-        valid_players = p_profile.dropna(subset=[column])
-        if valid_players.empty:
+    row2 = [
+        ("BPG Leader",      "BLK_PG",  True, "{:.1f} BPG"),
+        ("SPG Leader",      "STL_PG",  True, "{:.1f} SPG"),
+        ("Best FT%",        "FT_PCT",  True, "{:.1f}%"),
+        ("Total FGM",       "FGM",     True, "{:,.0f} FGM"),
+        ("Total 3FGM",      "FG3M",    True, "{:,.0f} 3FGM"),
+    ]
+
+    def draw_leader_row(leaders):
+        for box, (label, column, highest, fmt) in zip(st.columns(len(leaders)), leaders):
+            valid_players = p_profile.dropna(subset=[column])
+            if valid_players.empty:
+                with box:
+                    st.badge(label)
+                    st.markdown("**Too few games**")
+                    st.caption("Season just started")
+                continue
+
+            # 'Games' matter in only tie-breaker sitaution
+            best = valid_players.sort_values([column, "Games"], ascending=[not highest, False]).iloc[0]
+            leader = best["Player"]
+            team_abbr = best["Team"]
+
             with box:
                 st.badge(label)
-                st.markdown("**Too few games**")
-                st.caption("Season just started")
-            continue
-        
-        # 'Games' matter in only tie-breaker sitaution
-        best = valid_players.sort_values([column, "Games"], ascending=[not highest, False]).iloc[0]
-        leader = best["Player"]
-        team_abbr = best["Team"]
-        
-        with box:
-            st.badge(label)
-            st.markdown(f"**{leader}**")
-            st.caption(f"{fmt.format(best[column])} | ({team_abbr})")
-            if player_headshot_url(leader):
-                st.image(player_headshot_url(leader), width=190)           
+                st.markdown(f"**{leader}**")
+                st.caption(f"{fmt.format(best[column])} | ({team_abbr})")
+                if player_headshot_url(leader):
+                    st.image(player_headshot_url(leader), width=190)
+
+    draw_leader_row(row1)
+    st.space("small")
+    draw_leader_row(row2)
+
+
+def _render_top5_cards(
+    top5, col, fmt, label_fn, image_fn, help_fn,
+    img_sizes=(180, 120), delta_fn=None, add_space=True, key_prefix="top5",
+):
+    """Render a 5-card #1..#5 leaderboard row with a larger #1 image."""
+    
+    if add_space:
+        st.space("small")
+    widths = [1.15] + [1] * (len(top5) - 1)
+    for place, (box, (_, row)) in enumerate(zip(st.columns(widths), top5.iterrows()), start=1):
+        container = box.container(key=f"top1_card_{key_prefix}") if place == 1 else box
+        with container:
+            img_url = image_fn(row)
+            if img_url:
+                st.image(img_url, width=img_sizes[0] if place == 1 else img_sizes[1])
+            st.metric(
+                f"#{place} {label_fn(row)}",
+                fmt.format(row[col]),
+                delta=delta_fn(row) if delta_fn else None,
+                delta_color="normal",
+                help=help_fn(row),
+            )
+
+
+def show_league_top5_players():
+    per_game_choices = {
+        "Points per game":      ("PPG",       "{:.1f}"),
+        "Rebounds per game":    ("REB_PG",    "{:.1f}"),
+        "Assists per game":     ("AST_PG",    "{:.1f}"),
+        "Steals per game":      ("STL_PG",    "{:.1f}"),
+        "Blocks per game":      ("BLK_PG",    "{:.1f}"),
+        "STOCKS per game":      ("STOCKS_PG", "{:.1f}"),
+        "3PM per game":         ("FG3M_PG",   "{:.1f}"),
+        "3PA per game":         ("FG3A_PG",   "{:.1f}"),
+        "FGM per game":         ("FGM_PG",    "{:.1f}"),
+        "FGA per game":         ("FGA_PG",    "{:.1f}"),
+        "FTM per game":         ("FTM_PG",    "{:.1f}"),
+        "FTA per game":         ("FTA_PG",    "{:.1f}"),
+        "PTS+REB+AST per game": ("PRA_PG",    "{:.1f}"),
+        "Minutes per game":     ("MPG",       "{:.1f}"),
+        "FG%":                  ("FG_PCT",    "{:.1f}%"),
+        "3P%":                  ("FG3_PCT",   "{:.1f}%"),
+        "FT%":                  ("FT_PCT",    "{:.1f}%"),
+        "eFG%":                 ("EFG_PCT",   "{:.1f}%"),
+        "True shooting %":      ("TS_PCT",    "{:.1f}%"),
+    }
+    season_total_choices = {
+        "Total Points":      ("PTS",    "{:,.0f}"),
+        "Total Rebounds":    ("REB",    "{:,.0f}"),
+        "Total Assists":     ("AST",    "{:,.0f}"),
+        "Total Steals":      ("STL",    "{:,.0f}"),
+        "Total Blocks":      ("BLK",    "{:,.0f}"),
+        "Total STOCKS":      ("STOCKS", "{:,.0f}"),
+        "Total 3PM":         ("FG3M",   "{:,.0f}"),
+        "Total 3PA":         ("FG3A",   "{:,.0f}"),
+        "Total FGM":         ("FGM",    "{:,.0f}"),
+        "Total FGA":         ("FGA",    "{:,.0f}"),
+        "Total FTM":         ("FTM",    "{:,.0f}"),
+        "Total FTA":         ("FTA",    "{:,.0f}"),
+        "Total PTS+REB+AST": ("PRA",    "{:,.0f}"),
+        "Double-Doubles":    ("DD",     "{:,.0f}"),
+        "Triple-Doubles":    ("TD",     "{:,.0f}"),
+        "Games Played":      ("Games",  "{:,.0f}"),
+    }
+
+    title_col, mode_col, stat_col = st.columns([2.8, 1, 1], vertical_alignment="center")
+    with mode_col:
+        mode = st.selectbox(
+            "Stats type",
+            ["Per game stats", "This season stats"],
+            index=0,
+            key="top5_mode",
+        )
+    stat_map = per_game_choices if mode == "Per game stats" else season_total_choices
+    with stat_col:
+        stat_label = st.selectbox("Stat", list(stat_map.keys()), index=0, key="top5_stat")
+    with title_col:
+        if mode == "Per game stats":
+            help = f"{selected_szn}: per-game leaders | at least 8 games played"
+        else:
+            help = f"{selected_szn}: total in season leaders | at least 8 games played"
+        st.subheader(f"Top 5 Players · {stat_label}", help= help)
+
+    col, fmt = stat_map[stat_label]
+    if mode == "Per game stats":
+        df = apply_leader_qualifiers(get_player_profile(selected_szn, min_games=8))
+    else:
+        df = get_player_profile(selected_szn, min_games=0).copy()
+        if not df.empty and col in ("DD", "TD"):
+            df.loc[df[col] <= 0, col] = None
+
+    valid = df.dropna(subset=[col]) if not df.empty else df
+    if valid.empty:
+        st.info("No qualified players for this stat yet.")
+        return
+
+    top5 = valid.sort_values([col, "Games", "PTS"], ascending=[False, False, False]).head(5)
+    _render_top5_cards(
+        top5,
+        col=col,
+        fmt=fmt,
+        label_fn=lambda r: r["Player"],
+        image_fn=lambda r: player_headshot_url(player=r["Player"], player_id=r["PLAYER_ID"]),
+        help_fn=lambda r: f"{r['Team']} · {int(r['Games'])} games played",
+        img_sizes=(180, 120),
+        key_prefix="players",
+    )
+
+
+def show_league_top5_teams():
+    per_game_choices = {
+        "Points per game":             ("PPG",       "{:.1f}",  True),
+        "Points allowed (Defense)":    ("OPP_PPG",   "{:.1f}",  False),
+        "Win%":                        ("WIN_PCT",   "{:.1f}%", True),
+        "+/- per game":                ("NET_PPG",   "{:+.1f}", True),
+        "Rebounds per game":           ("REB_PG",    "{:.1f}",  True),
+        "Assists per game":            ("AST_PG",    "{:.1f}",  True),
+        "Steals per game":             ("STL_PG",    "{:.1f}",  True),
+        "Blocks per game":             ("BLK_PG",    "{:.1f}",  True),
+        "STOCKS per game":             ("STOCKS_PG", "{:.1f}",  True),
+        "3PM per game":                ("FG3M_PG",   "{:.1f}",  True),
+        "3PA per game":                ("FG3A_PG",   "{:.1f}",  True),
+        "FGM per game":                ("FGM_PG",    "{:.1f}",  True),
+        "FGA per game":                ("FGA_PG",    "{:.1f}",  True),
+        "Turnovers per game (Fewest)": ("TOV_PG",    "{:.1f}",  False),
+        "FG%":                         ("FG_PCT",    "{:.1f}%", True),
+        "3P%":                         ("FG3_PCT",   "{:.1f}%", True),
+        "FT%":                         ("FT_PCT",    "{:.1f}%", True),
+        "eFG%":                        ("EFG_PCT",   "{:.1f}%", True),
+        "True shooting %":             ("TS_PCT",    "{:.1f}%", True),
+    }
+    season_total_choices = {
+        "Wins":                     ("WINS",   "{:,.0f}", True),
+        "Losses":                   ("LOSSES", "{:,.0f}", True),
+        "Total Points":             ("PTS",    "{:,.0f}", True),
+        "Total Rebounds":           ("REB",    "{:,.0f}", True),
+        "Total Assists":            ("AST",    "{:,.0f}", True),
+        "Total Steals":             ("STL",    "{:,.0f}", True),
+        "Total Blocks":             ("BLK",    "{:,.0f}", True),
+        "Total STOCKS":             ("STOCKS", "{:,.0f}", True),
+        "Total 3PM":                ("FG3M",   "{:,.0f}", True),
+        "Total 3PA":                ("FG3A",   "{:,.0f}", True),
+        "Total FGM":                ("FGM",    "{:,.0f}", True),
+        "Total FGA":                ("FGA",    "{:,.0f}", True),
+        "Total Turnovers (Fewest)": ("TOV",    "{:,.0f}", False),
+        "Games Played":             ("Games",  "{:,.0f}", True),
+    }
+
+    title_col, mode_col, stat_col = st.columns([2.8, 1, 1], vertical_alignment="center")
+    with mode_col:
+        mode = st.selectbox(
+            "Stats type",
+            ["Per game stats", "This season stats"],
+            index=0,
+            key="top5_team_mode",
+        )
+    stat_map = per_game_choices if mode == "Per game stats" else season_total_choices
+    with stat_col:
+        stat_label = st.selectbox("Stat", list(stat_map.keys()), index=0, key="top5_team_stat")
+    with title_col:
+        if mode == "Per game stats":
+            help_txt = f"{selected_szn}: team per-game leaders across all 30 teams"
+        else:
+            help_txt = f"{selected_szn}: team season totals across all games played"
+        st.subheader(f"Top 5 Teams · {stat_label}", help=help_txt)
+
+    col, fmt, higher_is_better = stat_map[stat_label]
+    df = get_league_profile().copy()
+
+    valid = df.dropna(subset=[col]) if not df.empty else df
+    if valid.empty:
+        st.info("No team data available for this stat yet.")
+        return
+
+    top5 = valid.sort_values(
+        [col, "WINS", "Games"],
+        ascending=[not higher_is_better, False, False],
+    ).head(5)
+    _render_top5_cards(
+        top5,
+        col=col,
+        fmt=fmt,
+        label_fn=lambda r: TEAM_NAMES.get(r["Team"], r["Team"]),
+        image_fn=lambda r: team_logo_url(r["Team"]),
+        help_fn=lambda r: f"{r['Team']} · {int(r['WINS'])}-{int(r['LOSSES'])} ({int(r['Games'])} GP)",
+        img_sizes=(130, 90),
+        key_prefix="teams",
+    )
 
 
 def show_league_stats_explorer():
@@ -1422,7 +1954,7 @@ def show_league_shot_type():
     for team in sorted(team_rows, key=lambda t: team_rows[t]["Rim"], reverse=True):
         rows[team] = team_rows[team]
 
-    with st.expander("Click to Expand", expanded=not COMPACT):
+    with st.expander("Click to Expand", expanded=False):
         show_chart(shot_type_chart(rows, use_logos=not COMPACT, 
                                    row_height=40 if COMPACT else 50), shrink=False)
 
@@ -1493,44 +2025,32 @@ def show_league_movers_section():
     risers = movers[movers["Change"] > 0].nlargest(5, "Change")
     fallers = movers[movers["Change"] < 0].nsmallest(5, "Change")
 
-    st.markdown("#### Most Improved")
-    if risers.empty:
-        st.caption("No players to show.")
-    else:
-        width = [1.25] + [1] * (len(risers) - 1)
-        for place, (box, (_, row)) in enumerate(zip(st.columns(width), risers.iterrows()), start=1):
-            with box:
-                if place == 1:
-                    st.image(player_headshot_url(row['Player']), width=180)
-                elif place != 1:
-                    st.image(player_headshot_url(row['Player']), width=120)
-                st.metric(f"#{place} {row['Player']}",
-                          f"{row['PRA_PG']:.1f}",
-                          delta=f"{row['Change']:+.1f} PRA vs {previous_season}",
-                          delta_color="normal",
-                          help=f"{row['Team']}  |  Last season {row['Before']:.1f} per game")
-
-    st.markdown("#### Biggest Drop")
-    if fallers.empty:
-        st.caption("No players to show.")
-    else:
-        width = [1.25] + [1] * (len(fallers) - 1)
-        for place, (box, (_, row)) in enumerate(zip(st.columns(width), fallers.iterrows()), start=1):
-            with box:
-                if place == 1:
-                    st.image(player_headshot_url(row['Player']), width=180)
-                elif place != 1:
-                    st.image(player_headshot_url(row['Player']), width=120)
-                st.metric(f"#{place} {row['Player']}",
-                          f"{row['PRA_PG']:.1f}",
-                          delta=f"{row['Change']:+.1f} PRA vs {previous_season}",
-                          delta_color="normal",
-                          help=f"{row['Team']}  |  Last season {row['Before']:.1f} per game")
+    for slug, heading, subset in (("risers", "#### Most Improved", risers), ("fallers", "#### Biggest Drop", fallers)):
+        st.markdown(heading)
+        if subset.empty:
+            st.caption("No players to show.")
+        else:
+            _render_top5_cards(
+                subset,
+                col="PRA_PG",
+                fmt="{:.1f}",
+                label_fn=lambda r: r["Player"],
+                image_fn=lambda r: player_headshot_url(r["Player"]),
+                help_fn=lambda r: f"{r['Team']}  |  Last season: {r['Before']:.1f} per game",
+                img_sizes=(180, 120),
+                delta_fn=lambda r: f"{r['Change']:+.1f} PRA vs {previous_season}",
+                add_space=False,
+                key_prefix=slug,
+            )
 
 
 def show_league_view():
     
     show_league_header()
+    st.divider()
+    show_league_top5_players()
+    st.divider()
+    show_league_top5_teams()
     st.divider()
     show_league_stats_explorer()
     st.divider()
@@ -1667,9 +2187,13 @@ def show_team_stats_explorer(team):
         invert_x=not x_higher,
         invert_y=not y_higher,
         hover_cols=["MPG", "Games"],
-        height=550,
+        height=525,
     )
     show_chart(fig, shrink=False)
+    if len(table) < 2:
+        st.caption(
+            f"Only 1 player matches ≥ {min_mpg} MPG — lower **Minimum minutes per game** in the sidebar to compare more teammates."
+        )
 
 
 def show_team_wins_forecast(team):
@@ -1761,20 +2285,23 @@ def show_team_matchup_section(team):
     snap_a = result["snap_team"]
     snap_b = result["snap_opp"]
 
-    col_a, col_bar, col_b = st.columns([1.4, 2.2, 1.4], vertical_alignment="center")
-    with col_a:
-        logo_a, stat_a = st.columns([1, 1.3], vertical_alignment="center")
-        logo_a.image(team_logo_url(team), width=55)
-        stat_a.metric(team, f"{prob_a * 100:.1f}%", delta=f"{snap_a['WINS']}-{snap_a['LOSSES']}", delta_color="off")
-    with col_bar:
-        show_chart(matchup_probability_bar(team, opponent, prob_a), shrink=False)
-    with col_b:
-        stat_b, logo_b = st.columns([1.3, 1], vertical_alignment="center")
-        stat_b.metric(opponent, f"{prob_b * 100:.1f}%", delta=f"{snap_b['WINS']}-{snap_b['LOSSES']}", delta_color="off")
-        logo_b.image(team_logo_url(opponent), width=55)
+    with st.container(key="scoreboard_matchup"):
+        col_a, col_bar, col_b = st.columns([1.4, 2.2, 1.4], vertical_alignment="center")
+        with col_a:
+            with st.container(key="no_card_matchup_a"):
+                logo_a, stat_a = st.columns([1, 1.3], vertical_alignment="center")
+                logo_a.image(team_logo_url(team), width=55)
+                stat_a.metric(team, f"{prob_a * 100:.1f}%", delta=f"{snap_a['WINS']}-{snap_a['LOSSES']}", delta_color="off")
+        with col_bar:
+            show_chart(matchup_probability_bar(team, opponent, prob_a), shrink=False)
+        with col_b:
+            with st.container(key="no_card_matchup_b"):
+                stat_b, logo_b = st.columns([1.3, 1], vertical_alignment="center")
+                stat_b.metric(opponent, f"{prob_b * 100:.1f}%", delta=f"{snap_b['WINS']}-{snap_b['LOSSES']}", delta_color="off")
+                logo_b.image(team_logo_url(opponent), width=55)
 
-    acc_note = f"Historical test accuracy: {result['accuracy_pct']:.1f}% · " if result["accuracy_pct"] is not None else ""
-    st.caption(f"{acc_note}", help="Based on current team form (neutral court; injuries & Home/Away not included).")
+        acc_note = f"Historical test accuracy: {result['accuracy_pct']:.1f}% · " if result["accuracy_pct"] is not None else ""
+        st.caption(f"{acc_note}", help="Based on current team form (neutral court; injuries & Home/Away not included).")
 
     with st.expander("Click to Expand Information", expanded=False):
         form_col, h2h_col = st.columns([1.2, 1], gap="medium", vertical_alignment="top")
@@ -1887,7 +2414,7 @@ def show_team_trade_finder(team):
         else:
             top5 = targets.head(5)
             for place, (box, (_, row)) in enumerate(zip(st.columns(len(top5)), top5.iterrows()), start=1):
-                with box:
+                with box.container(key=f"player_card_trade_{place}"):
                     st.badge(f"#{place} · {row['Fit Score']:.0f}% fit")
                     st.image(player_headshot_url(player_id=row["PLAYER_ID"]), width=140)
                     st.markdown(f"**{row['Player']}**")
@@ -1956,7 +2483,7 @@ def show_team_shot_type(team):
 
 
 def show_team_three_point_section(team, games, profile):
-    left, right = st.columns([2, 1], gap="medium", vertical_alignment="center")
+    left, right = st.columns([1.5, 1], gap="medium", vertical_alignment="center")
 
     with left:
         st.subheader("Team 3 Point Attempts")
@@ -1988,7 +2515,7 @@ def show_team_three_point_section(team, games, profile):
 
 
 def show_team_defense_section(team, games, profile):
-    left, right = st.columns([2, 1], gap="medium", vertical_alignment="center")
+    left, right = st.columns([1.5, 1], gap="medium", vertical_alignment="center")
 
     with left:
         st.subheader("Team Defensive Stats")
@@ -2048,7 +2575,7 @@ def show_team_view(team):
 def show_player_header(player, games, profile):
     headshot_url = player_headshot_url(player)
     
-    left, right = st.columns([1.5, 3], gap="large", vertical_alignment="center")
+    left, right = st.columns([2.2, 3], gap="large", vertical_alignment="center")
     with left:
         teams = " / ".join(games["TEAM_ABBREVIATION"].dropna().unique())
         st.header(player)
@@ -2076,12 +2603,13 @@ def show_player_header(player, games, profile):
         row1 = st.columns(3, gap="small")
         row2 = st.columns(3, gap="small")
         
-        player_metric_rank(row1[0], "FG%", FG_pct, "FG_PCT", profile, player)
-        player_metric_rank(row1[1], "3P%", three_point_pct, "FG3_PCT", profile, player)
-        player_metric_rank(row1[2], "FT%", FT_pct, "FT_PCT", profile, player)
-        player_metric_rank(row2[0], "PTS per game", f"{games['PTS'].mean():.1f}", "PPG", profile, player)
-        player_metric_rank(row2[1], "REB per game", f"{games['REB'].mean():.1f}", "REB_PG", profile, player)
-        player_metric_rank(row2[2], "AST per game", f"{games['AST'].mean():.1f}", "AST_PG", profile, player)
+        player_metric_rank(row1[0], "PTS per game", f"{games['PTS'].mean():.1f}", "PPG", profile, player)
+        player_metric_rank(row1[1], "REB per game", f"{games['REB'].mean():.1f}", "REB_PG", profile, player)
+        player_metric_rank(row1[2], "AST per game", f"{games['AST'].mean():.1f}", "AST_PG", profile, player)
+        player_metric_rank(row2[0], "FG%", FG_pct, "FG_PCT", profile, player)
+        player_metric_rank(row2[1], "3P%", three_point_pct, "FG3_PCT", profile, player)
+        player_metric_rank(row2[2], "FT%", FT_pct, "FT_PCT", profile, player)
+        
     
     st.subheader(f"{selected_szn} Season Game-by-Game Stats")
     log = games.sort_values("GAME_DATE", ascending=False).reset_index(drop=True).copy()
@@ -2092,8 +2620,8 @@ def show_player_header(player, games, profile):
     log["eFG%"] = np.where(
         log["FGA"] > 0, (log["FGM"] + 0.5 * log["FG3M"]) * 100.0 / log["FGA"], np.nan
     ).round(1)
-    ts_denom = 2 * (log["FGA"] + 0.44 * log["FTA"])
-    log["TS%"] = np.where(ts_denom > 0, log["PTS"] * 100.0 / ts_denom, np.nan).round(1)
+    ts_pct = 2 * (log["FGA"] + 0.44 * log["FTA"])
+    log["TS%"] = np.where(ts_pct > 0, log["PTS"] * 100.0 / ts_pct, np.nan).round(1)
 
     log = log.rename(columns={
         "TEAM_ABBREVIATION": "Team",
@@ -2126,6 +2654,7 @@ def show_player_shooting_section(player, games):
         line_col=["ROLLING_5G_FGA", "ROLLING_5G_FGM"],
         line_name=["5-game avg attempts", "5-game avg makes"],
         y_title="Field goals",
+        height=525
     )
     show_chart(fig)
 
@@ -2213,8 +2742,8 @@ def show_player_ts_section(player, games):
 
 def show_player_twins_section(player):
     st.subheader(
-        "Player Twins | (Playstyle Similarity)",
-        help="Cosine similarity.\n\n calculated by Z-scored per-36 stats (PTS, REB, AST, STL, BLK, TOV), "
+        "Player Twins (Playstyle Similarity)",
+        help="Cosine similarity on Z-scored per-36 stats (PTS, REB, AST, STL, BLK, TOV), "
              "Shooting profile (3PA rate, FTA rate, TS%), and shot zone mix.",
     )
     st.caption(f"Top 5 players most statistically similar to {player}.")
@@ -2241,7 +2770,7 @@ def show_player_twins_section(player):
         for place, (box, (_, row)) in enumerate(
             zip(st.columns(len(twins)), twins.iterrows()), start=1
         ):
-            with box:
+            with box.container(key=f"player_card_twin_{place}"):
                 st.badge(f"#{place} · {row['Similarity']:.1f}% match")
                 st.image(player_headshot_url(player_id=row["PLAYER_ID"]), width=150)
                 st.markdown(f"**{row['Player']}**")
@@ -2298,19 +2827,22 @@ def show_player_twins_section(player):
     
 
 def show_player_shot_type(player):
+    table = get_player_shot_types(player)
     left, right = st.columns([1, 3], gap="medium", vertical_alignment="center")
     with left:
         st.subheader("Shot Types Taken")
         st.caption(f"Share of {player}'s Field Goal Attempts by shot types")
     with right:
-        table = get_player_shot_types(player)
         if table.empty:
             st.info("No shot-zone data for this player and season.")
             return
-            
-        rows = {player: shot_shares(table)}
 
+        rows = {player: shot_shares(table)}
         show_chart(shot_type_chart(rows, use_logos=True, row_height=80))
+
+    st.subheader("Shots Made by Zone")
+    st.caption(f"Total field goals made (FGM) by {player} in {selected_szn}")
+    render_player_shot_dots(table)
 
 
 def show_player_stats_explorer(highlight=None):
@@ -2323,7 +2855,7 @@ def show_player_stats_explorer(highlight=None):
             st.caption("Pick any two stats to show the relation.")
             
     with right:
-        show_names = st.toggle("Show names on the dots", value=False, key="explorer_names")
+        show_names = st.toggle("Show names", value=False, key="explorer_names")
 
     show_trendline = st.session_state.get("explorer_trend", False)
     x_label, y_label = st.session_state["explorer_x"], st.session_state["explorer_y"]
@@ -2359,7 +2891,7 @@ def show_player_stats_explorer(highlight=None):
         invert_y=not y_higher,
         hover_cols=["MPG", "Games"],
         show_trendline=show_trendline,
-        height=550,
+        height=525,
     )
     show_chart(fig, shrink=False)
 
@@ -2435,20 +2967,6 @@ if team == "All teams":
     player = st.sidebar.selectbox("Player", ["All players"] + get_player_list())
 else:
     player = st.sidebar.selectbox("Player", ["Whole team"] + get_player_list(team))
-
-if COMPACT:
-    st.markdown("""
-        <style>
-        [data-testid="stMainBlockContainer"] { 
-            padding-top: 4.5rem !important; 
-            padding-left: 0.75rem !important; 
-            padding-right: 0.75rem !important; 
-            padding-bottom: 3rem !important;
-            }
-        [data-testid="stMetricValue"] { font-size: 1.6rem; }
-        h1 { font-size: 1.8rem; } h2 { font-size: 1.5rem; } h3 { font-size: 1.2rem; }
-        </style>
-        """, unsafe_allow_html=True)
 
 if team == "All teams" and player == "All players":
     page = "league"
