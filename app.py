@@ -2124,7 +2124,7 @@ def show_team_header(team, games, profile):
     fg3a_sum = games["FG3A"].sum()
     three_point_pct = f"{games['FG3M'].sum() / fg3a_sum * 100:.1f}%" if fg3a_sum else "N/A"
 
-    left, right = st.columns([2, 1], gap="small", vertical_alignment="center")
+    left, right = st.columns([2, 1.3], gap="small", vertical_alignment="center")
 
     with left:
         logo_box, title_box = st.columns([1, 3], gap="small", vertical_alignment="center")
@@ -2660,7 +2660,7 @@ def show_player_shooting_section(player, games):
 
 
 def show_player_three_point_section(player, games, profile):
-    left, right = st.columns([2, 1], gap="medium", vertical_alignment="center")
+    left, right = st.columns([1.5, 1], gap="medium", vertical_alignment="center")
     
     with left:
         st.subheader(f"{player} 3-Point Shooting, game by game")
@@ -2695,7 +2695,7 @@ def show_player_three_point_section(player, games, profile):
 
 
 def show_player_defense_section(player, games, profile):
-    left, right = st.columns([2, 1], gap="medium", vertical_alignment="center")
+    left, right = st.columns([1.5, 1], gap="medium", vertical_alignment="center")
     
     with left:
         st.subheader(f"{player} Defensive Play, game by game")
